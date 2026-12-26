@@ -1,69 +1,70 @@
-<?php
+﻿<?php
 
 namespace App\Http\Controllers;
 
 use App\Models\ReplenishmentLog;
+use App\Models\Product;
 use Illuminate\Http\Request;
 
 class ReplenishmentLogController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
-{
-    $products = \App\Models\Product::with('category','supplier')
-                    ->orderBy('product_name')
-                    ->get();
-
-    return view('replenishments.index', compact('products'));
-}
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
     {
-        //
+        $products = Product::with('category', 'supplier')
+                        ->orderBy('product_name')
+                        ->get()
+                        ->map(function ($product) {
+                            $rop = ($product->avg_daily_sales * $product->lead_time)
+                                    + $product->safety_stock;
+                            $product->rop           = round($rop, 2);
+                            $product->needs_restock = $product->current_stock <= $rop;
+                            $product->reorder_qty   = max(0, $rop - $product->current_stock);
+                            return $product;
+                        });
+
+        return view('replenishments.index', compact('products'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $request->validate([
+            'product_id' => 'required|exists:products,id',
+            'quantity'   => 'required|integer|min:1',
+            'notes'      => 'nullable|string|max:255',
+        ]);
+
+        ReplenishmentLog::create([
+            'product_id'   => $request->product_id,
+            'quantity'     => $request->quantity,
+            'notes'        => $request->notes,
+            'reorder_date' => now(),
+            'status'       => 'pending',
+        ]);
+
+        return redirect()
+            ->route('replenishments.index')
+            ->with('success', 'Replenishment order berhasil dibuat.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(ReplenishmentLog $replenishmentLog)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(ReplenishmentLog $replenishmentLog)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, ReplenishmentLog $replenishmentLog)
     {
-        //
+        $request->validate([
+            'status' => 'required|in:pending,ordered,received,cancelled',
+        ]);
+
+        $replenishmentLog->update(['status' => $request->status]);
+
+        return redirect()
+            ->route('replenishments.index')
+            ->with('success', 'Status replenishment berhasil diperbarui.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(ReplenishmentLog $replenishmentLog)
     {
-        //
+        $replenishmentLog->delete();
+
+        return redirect()
+            ->route('replenishments.index')
+            ->with('success', 'Replenishment log berhasil dihapus.');
     }
 }
