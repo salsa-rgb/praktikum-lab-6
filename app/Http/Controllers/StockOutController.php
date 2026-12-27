@@ -69,17 +69,49 @@ class StockOutController extends Controller
      * Show the form for editing the specified resource.
      */
     public function edit(StockOut $stockOut)
-    {
-        //
-    }
+{
+    $products = Product::orderBy('product_name')->get();
+
+    return view('stock-outs.edit', compact(
+        'stockOut',
+        'products'
+    ));
+}
 
     /**
      * Update the specified resource in storage.
      */
     public function update(Request $request, StockOut $stockOut)
-    {
-        //
-    }
+{
+    $request->validate([
+        'product_id'   => 'required',
+        'quantity'     => 'required|integer|min:1',
+        'destination'  => 'required',
+        'issued_date'  => 'required|date',
+        'notes'        => 'nullable',
+    ]);
+
+    // Kembalikan stok lama
+    $oldProduct = Product::findOrFail($stockOut->product_id);
+    $oldProduct->increment('current_stock', $stockOut->quantity);
+
+    // Update data Stock Out
+    $stockOut->update([
+        'product_id'   => $request->product_id,
+        'quantity'     => $request->quantity,
+        'destination'  => $request->destination,
+        'issued_date'  => $request->issued_date,
+        'notes'        => $request->notes,
+    ]);
+
+    // Kurangi stok sesuai data baru
+    $newProduct = Product::findOrFail($request->product_id);
+    $newProduct->decrement('current_stock', $request->quantity);
+
+    return redirect()
+        ->route('stock-outs.index')
+        ->with('success', 'Stock Out berhasil diperbarui.');
+}
 
     /**
      * Remove the specified resource from storage.
