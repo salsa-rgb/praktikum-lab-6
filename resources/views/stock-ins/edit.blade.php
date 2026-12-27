@@ -2,17 +2,34 @@
 
 @section('content')
 
-<h3>Edit Stock In</h3>
+<div class="card shadow">
 
-<form
-action="{{ route('stock-ins.update',$stockIn) }}"
-method="POST">
+    <div class="card-header">
+        <h4>Edit Stock In</h4>
+    </div>
 
-@csrf
-@method('PUT')
+    <div class="card-body">
 
-@include('stock-ins.form')
+        <form action="{{ route('stock-ins.update', $stockIn) }}" method="POST">
 
-</form>
+            @csrf
+            @method('PUT')
+
+            @include('stock-ins.form')
+
+            <button class="btn btn-primary">
+                Update
+            </button>
+
+            <a href="{{ route('stock-ins.index') }}"
+               class="btn btn-secondary">
+                Cancel
+            </a>
+
+        </form>
+
+    </div>
+
+</div>
 
 @endsection
