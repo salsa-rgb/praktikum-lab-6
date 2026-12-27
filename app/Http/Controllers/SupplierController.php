@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace App\Http\Controllers;
 
@@ -8,9 +8,20 @@ use Illuminate\Database\QueryException;
 
 class SupplierController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $suppliers = Supplier::latest()->get();
+        $query = Supplier::latest();
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('supplier_name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        $suppliers = $query->paginate(10)->withQueryString();
 
         return view('suppliers.index', compact('suppliers'));
     }
@@ -24,9 +35,9 @@ class SupplierController extends Controller
     {
         $request->validate([
             'supplier_name' => 'required|max:100',
-            'phone' => 'required|max:20',
-            'email' => 'nullable|email|max:100',
-            'address' => 'nullable',
+            'phone'         => 'required|max:20',
+            'email'         => 'nullable|email|max:100',
+            'address'       => 'nullable',
         ]);
 
         Supplier::create($request->all());
@@ -38,7 +49,8 @@ class SupplierController extends Controller
 
     public function show(Supplier $supplier)
     {
-        //
+        $productCount = $supplier->products()->count();
+        return view('suppliers.show', compact('supplier', 'productCount'));
     }
 
     public function edit(Supplier $supplier)
@@ -50,9 +62,9 @@ class SupplierController extends Controller
     {
         $request->validate([
             'supplier_name' => 'required|max:100',
-            'phone' => 'required|max:20',
-            'email' => 'nullable|email|max:100',
-            'address' => 'nullable',
+            'phone'         => 'required|max:20',
+            'email'         => 'nullable|email|max:100',
+            'address'       => 'nullable',
         ]);
 
         $supplier->update($request->all());
@@ -65,7 +77,6 @@ class SupplierController extends Controller
     public function destroy(Supplier $supplier)
     {
         try {
-
             $supplier->delete();
 
             return redirect()
@@ -73,11 +84,9 @@ class SupplierController extends Controller
                 ->with('success', 'Supplier berhasil dihapus.');
 
         } catch (QueryException $e) {
-
             return redirect()
                 ->route('suppliers.index')
                 ->with('error', 'Supplier tidak bisa dihapus karena masih digunakan oleh Product.');
-
         }
     }
 }
