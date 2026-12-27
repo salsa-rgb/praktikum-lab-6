@@ -11,9 +11,13 @@ class ReplenishmentLogController extends Controller
      * Display a listing of the resource.
      */
     public function index()
-    {
-        //
-    }
+{
+    $products = \App\Models\Product::with('category','supplier')
+                    ->orderBy('product_name')
+                    ->get();
+
+    return view('replenishments.index', compact('products'));
+}
 
     /**
      * Show the form for creating a new resource.

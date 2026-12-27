@@ -2,64 +2,70 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Product;
 use App\Models\StockIn;
+use App\Models\Supplier;
 use Illuminate\Http\Request;
 
 class StockInController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        //
+        $stockIns = StockIn::with('product', 'supplier')->latest()->get();
+
+        return view('stock-ins.index', compact('stockIns'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        //
+        $products = Product::all();
+        $suppliers = Supplier::all();
+
+        return view('stock-ins.create', compact('products', 'suppliers'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $request->validate([
+    'product_id'     => 'required',
+    'supplier_id'    => 'required',
+    'received_date'  => 'required|date',
+    'purchase_price' => 'required|numeric',
+    'quantity'       => 'required|integer|min:1',
+    'notes'          => 'nullable',
+]);
+
+        StockIn::create([
+    'product_id'     => $request->product_id,
+    'supplier_id'    => $request->supplier_id,
+    'user_id'        => auth()->id(),
+    'quantity'       => $request->quantity,
+    'purchase_price' => $request->purchase_price,
+    'received_date'  => $request->received_date,
+    'notes'          => $request->notes,
+]);
+
+        $product = Product::findOrFail($request->product_id);
+
+        $product->increment('current_stock', $request->quantity);
+
+        return redirect()->route('stock-ins.index')
+            ->with('success', 'Stock In berhasil ditambahkan.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(StockIn $stockIn)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(StockIn $stockIn)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, StockIn $stockIn)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(StockIn $stockIn)
-    {
-        //
-    }
+{
+    // Ambil produk terkait
+    $product = $stockIn->product;
+
+    // Kurangi stok karena transaksi Stock In dibatalkan
+    $product->decrement('current_stock', $stockIn->quantity);
+
+    // Hapus data Stock In
+    $stockIn->delete();
+
+    return redirect()
+        ->route('stock-ins.index')
+        ->with('success', 'Stock In berhasil dihapus.');
+}
 }
