@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace App\Http\Controllers;
 
@@ -20,23 +20,19 @@ class DashboardController extends Controller
         $totalStockOut = StockOut::sum('quantity');
 
         $needRestock = Product::get()->filter(function ($product) {
-
             $rop = ($product->avg_daily_sales * $product->lead_time)
                     + $product->safety_stock;
-
             return $product->current_stock <= $rop;
         })->count();
 
-        // --- Trend: products added this month vs. total before this month ---
         $productsThisMonth = Product::whereMonth('created_at', now()->month)
             ->whereYear('created_at', now()->year)
             ->count();
         $productsBeforeThisMonth = $totalProducts - $productsThisMonth;
         $productsTrend = $productsBeforeThisMonth > 0
             ? round(($productsThisMonth / $productsBeforeThisMonth) * 100, 1)
-            : null; // not enough history yet to show a meaningful %
+            : null;
 
-        // --- Trend: stock in this week vs. last week ---
         $stockInThisWeek = StockIn::whereBetween('received_date', [
             now()->startOfWeek(), now()->endOfWeek(),
         ])->sum('quantity');
@@ -47,7 +43,6 @@ class DashboardController extends Controller
             ? round((($stockInThisWeek - $stockInLastWeek) / $stockInLastWeek) * 100, 1)
             : null;
 
-        // --- Trend: stock out this week vs. last week ---
         $stockOutThisWeek = StockOut::whereBetween('issued_date', [
             now()->startOfWeek(), now()->endOfWeek(),
         ])->sum('quantity');
@@ -58,6 +53,22 @@ class DashboardController extends Controller
             ? round((($stockOutThisWeek - $stockOutLastWeek) / $stockOutLastWeek) * 100, 1)
             : null;
 
+        $lowStockProducts = Product::get()->filter(function ($product) {
+            $rop = ($product->avg_daily_sales * $product->lead_time)
+                    + $product->safety_stock;
+            return $product->current_stock <= $rop;
+        })->take(5);
+
+        $recentStockIn = StockIn::with('product')
+            ->latest('received_date')
+            ->take(5)
+            ->get();
+
+        $recentStockOut = StockOut::with('product')
+            ->latest('issued_date')
+            ->take(5)
+            ->get();
+
         return view('dashboard', compact(
             'totalProducts',
             'totalCategories',
@@ -67,7 +78,10 @@ class DashboardController extends Controller
             'needRestock',
             'productsTrend',
             'stockInTrend',
-            'stockOutTrend'
+            'stockOutTrend',
+            'lowStockProducts',
+            'recentStockIn',
+            'recentStockOut'
         ));
     }
 }
