@@ -18,6 +18,7 @@ class Product extends Model
         'avg_daily_sales',
         'selling_price',
         'purchase_price',
+        'current_stock',
     ];
 
     public function category()

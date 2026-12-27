@@ -3,18 +3,17 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class StockIn extends Model
 {
-    use HasFactory;
-
     protected $fillable = [
-        'product_id',
-        'supplier_id',
-        'quantity',
-        'date',
-        'note',
+    'product_id',
+    'supplier_id',
+    'user_id',
+    'quantity',
+    'purchase_price',
+    'received_date',
+    'notes',
     ];
 
     public function product()
