@@ -16,15 +16,12 @@
 
             @include('products.form')
 
-            <button class="btn btn-primary">
+            <button type="submit" class="btn btn-primary">
                 Save
             </button>
 
-            <a href="{{ route('products.index') }}"
-                class="btn btn-secondary">
-
+            <a href="{{ route('products.index') }}" class="btn btn-secondary">
                 Cancel
-
             </a>
 
         </form>
